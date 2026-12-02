@@ -4046,6 +4046,23 @@ function renderRankExplanation(m,target='#mRankExplain'){
      ];
      items=[...off.map(x=>({...x,weight:x.weight*.50})),...def.map(x=>({...x,weight:x.weight*.50}))];
      formula='HÍBRIDO: 50% OFENSIVA + 50% DEFESA. DMG INC MED participa da ofensiva (5% do bloco ofensivo) e CRIT RES participa da defesa com 10% do bloco defensivo (5% da nota final) e DMG RED MED participa da defesa com 7% do bloco defensivo.';
+   }else if(role==='DPS' && /champion/.test(norm(job))){
+     const d=supportDefenseContext(pool);
+     items=[
+      rankMetric('ATK',fmtInt(r.attack,'ATK'),pctRank(r.attack,c.attack),.15,avgMetric(c.attack),maxMetric(c.attack)),
+      rankMetric('PDMG',metricFormat(r.damage,'PDMG'),pctRank(r.damage,c.damage),.15,avgMetric(c.damage),maxMetric(c.damage)),
+      rankMetric('DMG INC HUMAN',rankAvgFormat('DMG INC HUMAN',metricValue(m['DMG INC HUMAN'],'DMG INC HUMAN')),pctRank(metricValue(m['DMG INC HUMAN'],'DMG INC HUMAN'),c.humaninc),.12,avgMetric(c.humaninc),maxMetric(c.humaninc)),
+      rankMetric('DMG INC MED',metricFormat(m['DMG INC MED'],'DMG INC MED'),pctRank(metricValue(m['DMG INC MED'],'DMG INC MED'),c.incmed),.10,avgMetric(c.incmed),maxMetric(c.incmed)),
+      rankMetric('PVP DMG INC',fmtInt(m['PVP DMG INC'],'PVP DMG INC'),pctRank(intNum(m['PVP DMG INC'],'PVP DMG INC'),c.pvpinc),.05,avgMetric(c.pvpinc),maxMetric(c.pvpinc)),
+      rankMetric('PDEF',fmtInt(m.PDEF,'PDEF'),pctRank(intNum(m.PDEF,'PDEF'),d.PDEF),.09,avgMetric(d.PDEF),maxMetric(d.PDEF)),
+      rankMetric('MDEF',fmtInt(m.MDEF,'MDEF'),pctRank(intNum(m.MDEF,'MDEF'),d.MDEF),.07,avgMetric(d.MDEF),maxMetric(d.MDEF)),
+      pctMetric('PDMG.R','PDMGR',.07,d),
+      rankMetric('PVP DMG RED',fmtInt(m['PVP DMG RED'],'PVP DMG RED'),pctRank(intNum(m['PVP DMG RED'],'PVP DMG RED'),d.PVPRED),.07,avgMetric(d.PVPRED),maxMetric(d.PVPRED)),
+      pctMetric('MDMG.R','MDMGR',.06,d),
+      rankMetric('CRIT RES',fmtInt(m['CRIT RES'],'CRIT RES'),pctRank(intNum(m['CRIT RES'],'CRIT RES'),d.CRITRES),.04,avgMetric(d.CRITRES),maxMetric(d.CRITRES)),
+      rankMetric('DMG RED MED',metricFormat(m['DMG RED MED'],'DMG RED MED'),pctRank(metricValue(m['DMG RED MED'],'DMG RED MED'),d.RED),.03,avgMetric(d.RED),maxMetric(d.RED))
+     ];
+     formula='CHAMPION: 57% ATAQUE (ATK 15%, PDMG 15%, DMG INC HUMAN 12%, DMG INC MED 10%, PVP DMG INC 5%) + 43% DEFESA (PDEF 9%, MDEF 7%, PDMG.R 7%, PVP DMG RED 7%, MDMG.R 6%, CRIT RES 4%, DMG RED MED 3%). POWER não participa.';
    }else if(role==='DPS' && dpsUsesDefenseBlend(job)){
      const d=supportDefenseContext(pool);
      const def=isSniper ? [
@@ -4685,6 +4702,20 @@ function approvedDoramMagicScore(m,pool){
        + .02*pctRank(metricValue(m['DMG RED MED'],'DMG RED MED'),d.RED)
        + .02*pctRank(intNum(m['PVP DMG RED'],'PVP DMG RED'),d.PVPRED);
 }
+function approvedChampionScore(m,pool){
+  const r=rankingOffensiveRaw(m),c=rankingOffenseContext(pool,'PHYSICAL'),d=supportDefenseContext(pool);
+  return .15*pctRank(r.attack,c.attack)+.15*pctRank(r.damage,c.damage)
+       + .12*pctRank(metricValue(m['DMG INC HUMAN'],'DMG INC HUMAN'),c.humaninc)
+       + .10*pctRank(metricValue(m['DMG INC MED'],'DMG INC MED'),c.incmed)
+       + .05*pctRank(intNum(m['PVP DMG INC'],'PVP DMG INC'),c.pvpinc)
+       + .09*pctRank(intNum(m.PDEF,'PDEF'),d.PDEF)
+       + .07*pctRank(intNum(m.MDEF,'MDEF'),d.MDEF)
+       + .07*pctRank(metricValue(m['PDMG.R'],'PDMG.R'),d.PDMGR)
+       + .06*pctRank(metricValue(m['MDMG.R'],'MDMG.R'),d.MDMGR)
+       + .04*pctRank(intNum(m['CRIT RES'],'CRIT RES'),d.CRITRES)
+       + .03*pctRank(metricValue(m['DMG RED MED'],'DMG RED MED'),d.RED)
+       + .07*pctRank(intNum(m['PVP DMG RED'],'PVP DMG RED'),d.PVPRED);
+}
 function approvedDoramPhysicalScore(m,pool){
   const r=rankingOffensiveRaw(m),c=rankingOffenseContext(pool,'PHYSICAL'),d=supportDefenseContext(pool);
   return .11*pctRank(r.attack,c.attack)+.11*pctRank(r.damage,c.damage)+.11*pctRank(r.penetration,c.penetration)
@@ -4733,6 +4764,7 @@ function classTop3Score(member, pool){
     const profile=offensiveRaw(member).profile, j=norm(member.Job||'');
     if(/sniper|hunter/.test(j)) return {score:approvedSniperScore(member,pool),kind:'DPS FÍSICO • FÓRMULA SNIPER'};
     if(/\bhw\b|high wizard|wizard|mage/.test(j)) return {score:approvedHWScore(member,pool),kind:'DPS MÁGICO • FÓRMULA HW'};
+    if(/champion/.test(j)) return {score:approvedChampionScore(member,pool),kind:'DPS FÍSICO • 57% ATQ + 43% DEF'};
     const offense=classRankingOffenseScore(member,pool);
     const baseScore=dpsUsesDefenseBlend(member.Job)?(offense*.70)+(classDpsDefenseScore(member,pool)*.30):offense;
     const d=supportDefenseContext(pool);
@@ -10932,6 +10964,7 @@ html body .hivePowerFilters button.active{background:rgba(255,182,39,.15)!import
 html body .hiveMockRank,html body .hiveRankTile{border-color:var(--hos-line)!important}
 html body .rankHow,html body .rankHowHeader{background:var(--hos-panel)!important;background-image:none!important;border-color:var(--hos-line)!important;box-shadow:none!important}
 html body .rankHowPanel,html body .rankHowClassContent{background:var(--hos-panel2)!important;background-image:none!important;border-color:var(--hos-line)!important;box-shadow:none!important}
+html body .rankHowClass .rankHowClassContent{background:linear-gradient(180deg,rgba(14,19,27,0) 0,rgba(14,19,27,0) 42%,rgba(14,19,27,.88) 62%,#0E131B 82%)!important;border:0!important}
 html body .rankHowEquation{background:#0B1018!important;border:1px solid var(--hos-line2)!important;color:var(--hos-accent)!important}
 html body .rankHowFoot{color:var(--hos-dim)!important;border-color:var(--hos-line)!important}
 html body .statRankCard{background:#0B1018!important;background-image:none!important;border:1px solid var(--hos-line2)!important}
