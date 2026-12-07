@@ -14063,7 +14063,9 @@ function build(raw){
   C.players.forEach(function(p){p.d=[];p.w={};if(p.sem)return;Object.keys(ref).forEach(function(a){if(!isFinite(p.vals[a]))return;
     var d=key2(p.vals[a]-ref[a]),t=tolOf(a,ref[a]);
     if(Math.abs(d)>t+1e-9)p.d.push({a:a,v:p.vals[a],r:ref[a],d:d,t:t});else if(Math.abs(d)>1e-9)p.w[a]=d});
-   p.st=p.d.length?'div':'ok';p.pct=C.nattr?Math.round((C.nattr-p.d.length)*100/C.nattr):100});
+   p.pct=C.nattr?Math.round((C.nattr-p.d.length)*100/C.nattr):100;
+   // 90% ou mais dos atributos dentro da margem = conforme; abaixo de 90% = divergente
+   p.st=(p.d.length&&p.pct<90)?'div':'ok'});
   C.players.forEach(function(p){if(p.sem){p.st='sem';p.pct=0}});
  });
  return Object.keys(classes).map(function(k){return classes[k]}).sort(function(a,b){return b.players.length-a.players.length||a.job.localeCompare(b.job,'pt-BR')});
@@ -14083,6 +14085,7 @@ function detail(p,C){
  var meta=[];if(p.upd)meta.push('Última atualização: '+esc(p.upd));if(C&&C.fromRow)meta.push('padrão da linha PADRÃO');
  return '<div class="tyc-detail">'+(p.sem?'<p class="tyc-dim" style="margin:0 0 10px">Ainda não enviou o Codex TYR: os valores abaixo são o padrão da classe que o personagem deve ter.</p>':'')+'<div class="tyc-ats">'+cells+'</div>'+(meta.length?'<div class="tyc-dmeta">'+meta.join(' · ')+'</div>':'')+'</div>';
 }
+function divTxt(p){return p.d.map(function(x){if(x.tie)return '<span class="tyc-d"><b style="color:'+ORG+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(empate com '+x.alt.map(fmt).join(' / ')+' · sem maioria, confirme qual é o padrão)</span></span>';return '<span class="tyc-d"><b style="color:'+(x.d<0?RED:ORG)+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(padrão '+fmt(x.r)+', '+sg(x.d)+')</span></span>'}).join('')}
 /* ---------- render ---------- */
 function ring(pct){var C=2*Math.PI*26,col=pct>=80?GRN:(pct>=50?GOLD:RED);
  return '<svg width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="'+pct+'%"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*pct/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="14" fill="#E8EDF4">'+pct+'%</text></svg>'}
@@ -14109,7 +14112,7 @@ function render(){
   return '<button type="button" class="tyc-cls'+(on?' on':'')+(S.sel&&!on?' dim':'')+'" data-tyc-cls="'+esc(C.job)+'" aria-pressed="'+on+'">'+ring(pct)+'<span class="tyc-cls-t"><span class="tyc-cls-n">'+av(C.job,'',22)+'<b>'+esc(C.job)+'</b></span><span class="tyc-cls-s">'+o+'/'+n+' conformes'+(pend?' <em>· '+pend+' pendente'+(pend>1?'s':'')+'</em>':'')+'</span>'+(C.tie.length?'<span class="tyc-warn" title="Empate na maioria: confirme o padrão de '+esc(C.tie.join(', '))+'">padrão incerto: '+esc(C.tie.slice(0,3).join(', '))+(C.tie.length>3?'…':'')+'</span>':'')+'</span></button>'}).join('');
  var list=P.slice().sort(function(a,b){var w={sem:2,div:1,ok:0};return (w[b.st]-w[a.st])||((b.d||[]).length-(a.d||[]).length)||a.name.localeCompare(b.name,'pt-BR')});
  var rowsHtml=list.map(function(p){
-  var txt=p.st==='sem'?'<span class="tyc-dim">ainda não enviou o Codex TYR</span>':p.st==='ok'?'<span style="color:'+GRN+'">'+(Object.keys(p.w||{}).length?'dentro da margem em tudo · '+Object.keys(p.w).length+' com pequena diferença':'igual ao padrão em tudo')+'</span>':p.d.map(function(x){if(x.tie)return '<span class="tyc-d"><b style="color:'+ORG+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(empate com '+x.alt.map(fmt).join(' / ')+' · sem maioria, confirme qual é o padrão)</span></span>';return '<span class="tyc-d"><b style="color:'+(x.d<0?RED:ORG)+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(padrão '+fmt(x.r)+', '+sg(x.d)+')</span></span>'}).join('');
+  var txt=p.st==='sem'?'<span class="tyc-dim">ainda não enviou o Codex TYR</span>':(p.st==='ok'&&p.d.length)?'<span class="tyc-d" style="color:'+GRN+'">conforme (≥90%) ·</span>'+divTxt(p):p.st==='ok'?'<span style="color:'+GRN+'">'+(Object.keys(p.w||{}).length?'dentro da margem em tudo · '+Object.keys(p.w).length+' com pequena diferença':'igual ao padrão em tudo')+'</span>':divTxt(p);
   var col=p.pct>=90?GRN:(p.pct>=75?GOLD:RED);
   var key=p.job+'|'+p.name,isOpen=S.open===key;
   return '<div class="tyc-item'+(isOpen?' open':'')+'"><button type="button" class="tyc-row" data-tyc-open="'+esc(key)+'" aria-expanded="'+isOpen+'"><span class="tyc-who">'+av(p.job,p.name,30)+'<span><b>'+esc(p.name)+'</b><small style="color:'+esc(jobColor(p.job))+'">'+esc(p.job)+'</small></span></span><span class="tyc-mid"><span class="tyc-bar"><i style="width:'+p.pct+'%;background:'+col+'"></i></span><span class="tyc-txt">'+txt+'</span></span><b class="tyc-mono tyc-pct">'+(p.st==='sem'?'—':p.pct+'%')+'<span class="tyc-chev" aria-hidden="true">▾</span></b></button>'+(isOpen?detail(p,classMap[p.job]):'')+'</div>'}).join('');
@@ -14124,7 +14127,7 @@ function render(){
   '<div class="tyc-grid"><div class="tyc-panel"><div class="tyc-ph"><span>'+(S.sel?esc(S.sel)+' · ':'')+'Personagens · atributos dentro da margem do padrão</span><span class="tyc-cnt">'+list.length+' personagens</span></div>'+rowsHtml+'</div>'+
   '<div class="tyc-side"><div class="tyc-panel"><div class="tyc-ph"><span>Mensagem para WhatsApp / Discord</span></div><pre class="tyc-msg">'+esc(msg)+'</pre><button type="button" class="tyc-copy" data-tyc-copy>Copiar mensagem</button></div>'+
   '<div class="tyc-panel"><div class="tyc-ph"><span>Atributos que mais aparecem errados</span></div>'+abars+'</div>'+
-  '<p class="tyc-note">Padrão de cada classe = mediana dos personagens da classe (o valor do meio) em cada atributo'+(classes.some(function(C){return C.fromRow})?' (ou a linha PADRÃO da classe, quando existe)':'')+'. Margem aceita: ±5% em HP, ATK, MATK, PDEF, MDEF e IGNORE PDEF/MDEF; ±10 pontos nos demais. Para fixar o padrão, crie na aba MembrosTYR uma linha com Personagem = PADRÃO e o Job da classe.</p></div></div>';
+  '<p class="tyc-note">Conforme = 90% ou mais dos atributos dentro da margem. Padrão de cada classe = mediana dos personagens da classe (o valor do meio) em cada atributo'+(classes.some(function(C){return C.fromRow})?' (ou a linha PADRÃO da classe, quando existe)':'')+'. Margem aceita: ±5% em HP, ATK, MATK, PDEF, MDEF e IGNORE PDEF/MDEF; ±10 pontos nos demais. Para fixar o padrão, crie na aba MembrosTYR uma linha com Personagem = PADRÃO e o Job da classe.</p></div></div>';
 }
 function load(force){
  if(S.loading&&!force)return S.loading;
