@@ -14122,6 +14122,7 @@ function detail(p,C){
  var meta=[];if(p.upd)meta.push('Última atualização: '+esc(p.upd));if(C&&C.base)meta.push('comparado com '+esc(C.base)+' (base da classe)');else if(C&&C.fromRow)meta.push('padrão da linha PADRÃO');
  return '<div class="tyc-detail">'+(p.sem?'<p class="tyc-dim" style="margin:0 0 10px">Ainda não enviou o Codex TYR: os valores abaixo são o padrão da classe que o personagem deve ter.</p>':'')+'<div class="tyc-ats">'+cells+'</div>'+(meta.length?'<div class="tyc-dmeta">'+meta.join(' · ')+'</div>':'')+'</div>';
 }
+function dev(p){return (p.d||[]).reduce(function(s,x){return s+(x.t?Math.abs(x.d)/x.t:1)},0)}
 function divTxt(p){return p.d.map(function(x){if(x.tie)return '<span class="tyc-d"><b style="color:'+ORG+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(empate com '+x.alt.map(fmt).join(' / ')+' · sem maioria, confirme qual é o padrão)</span></span>';return '<span class="tyc-d"><b style="color:'+(x.d<0?RED:ORG)+'">'+esc(x.a)+'</b> <span class="tyc-mono">'+fmt(x.v)+'</span> <span class="tyc-dim">(padrão '+fmt(x.r)+', '+sg(x.d)+')</span></span>'}).join('')}
 /* ---------- render ---------- */
 function ring(pct){var C=2*Math.PI*26,col=pct>=80?GRN:(pct>=50?GOLD:RED);
@@ -14148,7 +14149,11 @@ function render(){
  var cards=classes.map(function(C){var n=C.players.length,o=C.players.filter(function(p){return p.st==='ok'}).length,dv=C.players.filter(function(p){return p.st==='div'}).length,sm=n-o-dv,pct=n?Math.round(o*100/n):0,pend=n-o,on=S.sel===C.job,a=art(C.job,''),col=pct>=80?GRN:(pct>=50?GOLD:RED);
   return '<button type="button" class="tyc-card'+(on?' on':'')+(S.sel&&!on?' dim':'')+'" data-tyc-cls="'+esc(C.job)+'" aria-pressed="'+on+'"><span class="tyc-card-art"'+(a&&a.src?' style="background-image:url(\''+esc(a.src)+'\')"':'')+'><i class="tyc-card-pct" style="color:'+col+'">'+pct+'%</i><b>'+esc(C.job)+'</b></span><span class="tyc-card-ft"><span class="tyc-stack"><i style="width:'+(n?o/n*100:0)+'%;background:'+GRN+'"></i><i style="width:'+(n?dv/n*100:0)+'%;background:'+RED+'"></i><i style="flex:1;background:rgba(154,166,182,.35)"></i></span><span class="tyc-card-s"><span>'+n+' pers.</span><em style="color:'+(pend?RED:GRN)+'">'+(pend?pend+' pendente'+(pend>1?'s':''):'tudo certo')+'</em></span>'+(C.base?'<span class="tyc-card-base">base: '+esc(C.base)+'</span>':'')+(C.baseWarn?'<span class="tyc-warn" title="'+esc(C.baseWarn)+'">⚠ '+esc(C.baseWarn)+'</span>':'')+(C.tie.length?'<span class="tyc-warn">padrão incerto</span>':'')+'</span></button>'}).join('');
  var qn=(S.q||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
- var list=P.filter(function(p){return !qn||p.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').indexOf(qn)>=0}).sort(function(a,b){var w={sem:2,div:1,ok:0};return (w[b.st]-w[a.st])||((b.d||[]).length-(a.d||[]).length)||a.name.localeCompare(b.name,'pt-BR')});
+ var list=P.filter(function(p){return !qn||p.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').indexOf(qn)>=0}).sort(function(a,b){
+  // base no topo; depois do mais próximo do padrão ao pior; quem não enviou fica no fim
+  if(a.isBase!==b.isBase)return a.isBase?-1:1;
+  if((a.st==='sem')!==(b.st==='sem'))return a.st==='sem'?1:-1;
+  return (b.pct-a.pct)||(dev(a)-dev(b))||a.name.localeCompare(b.name,'pt-BR')});
  var rowsHtml=list.map(function(p){
   var txt=p.isBase?'<span class="tyc-base">BASE DA CLASSE</span> <span class="tyc-dim">os outros '+esc(p.job)+' são comparados com os status deste personagem</span>':p.st==='sem'?'<span class="tyc-dim">ainda não enviou o Codex TYR</span>':(p.st==='ok'&&p.d.length)?'<span class="tyc-d" style="color:'+GRN+'">conforme (≥90%) ·</span>'+divTxt(p):p.st==='ok'?'<span style="color:'+GRN+'">'+(Object.keys(p.w||{}).length?'dentro da margem em tudo · '+Object.keys(p.w).length+' com pequena diferença':'igual ao padrão em tudo')+'</span>':divTxt(p);
   var col=p.pct>=90?GRN:(p.pct>=75?GOLD:RED);
