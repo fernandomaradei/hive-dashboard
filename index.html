@@ -14175,6 +14175,8 @@ function usedAttrs(job,ref){var j=norm(job);
    ?['MATK','MDMG','IGNORE MDEF','DMG INC HUMAN','DMG INC MED','PVP DMG INC','PDEF','MDEF','PDMG.R','MDMG.R','CRIT RES','DMG RED HUMAN','DMG RED MED','PVP DMG RED']
    :['ATK','PDMG','IGNORE PDEF','DMG INC HUMAN','DMG INC MED','PVP DMG INC','PDMG.R','MDMG.R','PDEF','MDEF','DMG RED HUMAN','DMG RED MED','CRIT RES','PVP DMG RED','HP'];
  return ATTRS.slice()}
+// Ordem dos cards: suportes (Music, Priest, Bio) primeiro, depois Doram, depois as demais classes.
+function clsRank(job){var j=norm(job);if(/MUSIC|MINSTREL|BARD|DANCER|GYPSY|CIGAN/.test(j))return 0;if(/PRIEST/.test(j))return 1;if(/BIO|CREATOR|GENETIC|ALQUIM|ALCHEM/.test(j))return 2;if(/DORAM/.test(j))return 3;return 4}
 /* ---------- modelo ---------- */
 function build(raw){
  var rows=(raw||[]).map(function(r){
@@ -14212,7 +14214,7 @@ function build(raw){
    p.st=(p.d.length&&p.pct<90)?'div':'ok'});
   C.players.forEach(function(p){if(p.sem){p.st='sem';p.pct=0}});
  });
- return Object.keys(classes).map(function(k){return classes[k]}).sort(function(a,b){return b.players.length-a.players.length||a.job.localeCompare(b.job,'pt-BR')});
+ return Object.keys(classes).map(function(k){return classes[k]}).sort(function(a,b){return clsRank(a.job)-clsRank(b.job)||b.players.length-a.players.length||a.job.localeCompare(b.job,'pt-BR')});
 }
 
 /* ---------- ficha do personagem (ao clicar) ---------- */
