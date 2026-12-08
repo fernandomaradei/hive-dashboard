@@ -14311,7 +14311,7 @@ function mountPage(){
  var anchor=$('myCharShell');if(!anchor||!anchor.parentNode)return false;
  var sec=document.createElement('section');sec.id='codexTyr';sec.className='tyc tyc-home';
  sec.innerHTML='<div class="tyc-head"><div><small>HIVEST · TYR CUP</small><h2>Codex TYR</h2><p>Os personagens da TYR são iguais por classe. Veja se o seu está no padrão e o que precisa ajustar.</p></div><button type="button" class="tyc-reload" data-tyc-reload aria-label="Atualizar">↻ Atualizar</button></div><div id="tycmBody"></div>';
- anchor.parentNode.insertBefore(sec,anchor.nextSibling);bind(sec,MB);render(MB);
+ anchor.parentNode.insertBefore(sec,anchor);bind(sec,MB);render(MB);
  return true;
 }
 function openPage(){var sec=$('codexTyr');if(!sec)return;try{sec.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){sec.scrollIntoView()}}
