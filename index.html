@@ -14708,7 +14708,7 @@ function render(){
  var top=function(f,n){return EP.slice().sort(function(a,b){return f(b)-f(a)}).filter(function(m){return f(m)>0}).slice(0,n||3)};
  var card=function(ic,title,list,fmt,why){return '<div class="hsc-hl"><small>'+ic+' '+title+'</small>'+(list.length?list.map(function(m,i){return '<div class="hsc-hlr'+(i?'':' first')+'">'+av(m.job,m.name)+'<span><b>'+esc(m.name)+'</b><em style="color:'+esc(jcol(m.job))+'">'+esc(m.job)+'</em></span><strong>'+fmt(m)+'</strong></div>'}).join(''):'<div class="hsc-none">'+why+'</div>')+'</div>'};
  var bossL=EP.filter(function(m){return m.sum.boss>0}).sort(function(a,b){return b.sum.boss-a.sum.boss||b.sum.mon-a.sum.mon});
- html+='<section class="hsc-sec"><div class="hsc-sh"><h3>Alvos prioritários · '+esc(G.name)+'</h3><small>quem decide a partida para eles</small><button type="button" class="hsc-copy" data-hsc-copy>Copiar lista de alvos</button></div><div class="hsc-hls">'+
+ html+='<section class="hsc-sec"><div class="hsc-sh"><h3>Alvos prioritários · '+esc(G.name)+'</h3><small>quem decide a partida para eles</small><button type="button" class="hsc-copy" data-hsc-copy>Copiar lista de alvos (main e sub)</button></div><div class="hsc-hls">'+
   card('🗡','Quem mais matou',top(function(m){return m.a.kills}),function(m){return nf(m.a.kills,m.n>1?1:0)+' kills'},'ninguém com kills')+
   card('👑','Pegou boss',bossL.slice(0,4),function(m){return nf(m.sum.boss)+' boss'},'nenhum boss nas partidas')+
   card('💥','Mais dano',top(function(m){return m.a.dmg}),function(m){return big(m.a.dmg)},'—')+
@@ -14742,10 +14742,13 @@ function render(){
  box.innerHTML=html;
 }
 function copyText(){
- var L=(S.__list||[]).slice().sort(function(a,b){return b.t-a.t}).slice(0,10);if(!L.length)return '';
- var boss=(S.__list||[]).filter(function(m){return m.sum.boss>0}).sort(function(a,b){return b.sum.boss-a.sum.boss}).map(function(m){return m.name+' ('+nf(m.sum.boss)+')'});
+ var all=(S.__list||[]).slice().sort(function(a,b){return b.t-a.t});if(!all.length)return '';
  var dec=function(v,m){return nf(v,m.n>1?1:0)};
- return '🎯 *ALVOS PRIORITÁRIOS — '+S.__g.toUpperCase()+'*\n'+L.map(function(m,i){return (i+1)+'. *'+m.name+'* ('+m.job+') — ameaça '+nf(m.t)+' · '+dec(m.a.kills,m)+' kills · '+big(m.a.dmg)+' de dano'+(m.a.boss?' · '+dec(m.a.boss,m)+' boss':'')}).join('\n')+(boss.length?'\n\n👑 *Pegaram boss:* '+boss.join(', '):'');
+ var line=function(m,i){return (i+1)+'. *'+m.name+'* ('+m.job+') — ameaça '+nf(m.t)+' · '+dec(m.a.kills,m)+' kills · '+big(m.a.dmg)+' de dano'+(m.a.boss?' · '+dec(m.a.boss,m)+' boss':'')};
+ // separado por campo (cada jogador fica no campo onde jogou mais tempo); top 8 de cada
+ var sec=function(title,campo){var L=all.filter(function(m){return m.campo===campo}).slice(0,8);return L.length?'\n\n'+title+'\n'+L.map(line).join('\n'):''};
+ var boss=all.filter(function(m){return m.sum.boss>0}).sort(function(a,b){return b.sum.boss-a.sum.boss}).map(function(m){return m.name+' ('+nf(m.sum.boss)+')'});
+ return '🎯 *ALVOS PRIORITÁRIOS — '+S.__g.toUpperCase()+'*'+sec('⚔️ *MAIN FIELD*','Principal')+sec('🛡️ *SUB FIELD*','Secundário')+(boss.length?'\n\n👑 *Pegaram boss:* '+boss.join(', '):'');
 }
 
 /* ---------- aba na Central de Guerra ---------- */
