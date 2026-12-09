@@ -3,6 +3,7 @@
 Uso: python HIVE_Exportador_D1_v3_5.py HIVESTxASGARD2.pcapng --guild Hivest
 v3.5: detecta o modo automaticamente (Vigrid, Vale of Clash e Stellar Clash).
 v3.6: partidas da TYR Cup (relatorio embrulhado em um nivel a mais: 2.1 = partida) entram com a marca competition=TYR_CUP.
+      Partidas sem a Hivest (Vale/Stellar/TYR) entram como OBSERVACAO de adversarios: lado principal = vencedor (ou --foco).
 """
 import argparse, csv, datetime as dt, hashlib, importlib.util, json
 from pathlib import Path
@@ -279,14 +280,20 @@ def _merge(entries):
         out.append(m)
     return out
 
-def make_clash(pcap,guild,parser,mode,match,competition=None):
+def make_clash(pcap,guild,parser,mode,match,competition=None,focus=None):
     tz=dt.timezone(dt.timedelta(hours=-3))
     guilds,entries=(_vale if mode=='VALE_OF_CLASH' else _stellar)(parser,match)
     if len(guilds)!=2:raise ValueError('Duas guildas nao encontradas no relatorio')
     our=next((g for g in guilds.values() if _canonical(g['name']).casefold()==_canonical(guild).casefold()),None)
-    if not our:raise ValueError('Guilda informada nao encontrada no PCAP: '+guild)
-    opp=next(g for g in guilds.values() if g['id']!=our['id'])
     winner_id=str(one(match,2,0)) if one(match,2,0) is not None else None
+    scout=our is None
+    if scout:
+        # Partida de outras guildas (observacao de adversarios): o lado principal e a guilda em foco,
+        # senao a vencedora, senao a de maior placar.
+        if focus:our=next((g for g in guilds.values() if _canonical(g['name']).casefold()==_canonical(focus).casefold()),None)
+        if not our and winner_id in guilds:our=guilds[winner_id]
+        if not our:our=max(guilds.values(),key=lambda g:g.get('score') or 0)
+    opp=next(g for g in guilds.values() if g['id']!=our['id'])
     if winner_id not in guilds:   # reserva: maior placar
         a,b=our.get('score') or 0,opp.get('score') or 0
         winner_id=our['id'] if a>b else opp['id'] if b>a else None
@@ -296,8 +303,8 @@ def make_clash(pcap,guild,parser,mode,match,competition=None):
     start=dt.datetime.fromtimestamp(start_ts,tz)
     end=dt.datetime.fromtimestamp(end_ts,tz) if end_ts and end_ts>1000000000 else None
     match_id=str(one(match,1,0))
-    label=('TYR Cup · ' if competition=='TYR_CUP' else '')+MODE_LABEL[mode]
-    meta={'match_id':match_id,'mode':mode,'mode_label':label,'competition':competition,'started_at':start.isoformat(),
+    label=('Observação · ' if scout else '')+('TYR Cup · ' if competition=='TYR_CUP' else '')+MODE_LABEL[mode]
+    meta={'match_id':match_id,'mode':mode,'mode_label':label,'competition':competition,'scout':scout,'started_at':start.isoformat(),
           'ended_at':end.isoformat() if end else None,'battle_date':start.date().isoformat(),
           'guilds':{gid:{k:v for k,v in g.items() if k!='team_raw'} for gid,g in guilds.items()},'winner_id':winner_id}
     war={'match_id':match_id,'started_at':meta['started_at'],'ended_at':meta['ended_at'],'battle_date':meta['battle_date'],
@@ -331,16 +338,16 @@ def make_clash(pcap,guild,parser,mode,match,competition=None):
     commands+=['COMMIT;','SELECT id,match_id,battle_date,game_mode,opponent_guild_name,result FROM hive_wars WHERE match_id='+mid+';']
     return '\n'.join(commands)+'\n',war,players
 
-def make(pcap,guild,parser):
+def make(pcap,guild,parser,focus=None):
     """Entrada unica: Vale/Stellar pelo leitor novo; demais relatorios seguem o fluxo Vigrid original."""
     clash=detect_clash(pcap,parser)
-    if clash:return make_clash(pcap,guild,parser,*clash)
+    if clash:return make_clash(pcap,guild,parser,*clash,focus=focus)
     return make_vigrid(pcap,guild,parser)
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('pcap',type=Path);a.add_argument('--guild',default='Hivest');a.add_argument('--parser',type=Path,default=HERE/'extrator_hive_d1_v3_3_minutos.py');a.add_argument('--output',type=Path);args=a.parse_args()
-    parser=load(args.parser);sql,war,players=make(args.pcap,args.guild,parser)
+    a=argparse.ArgumentParser();a.add_argument('pcap',type=Path);a.add_argument('--guild',default='Hivest');a.add_argument('--parser',type=Path,default=HERE/'extrator_hive_d1_v3_3_minutos.py');a.add_argument('--output',type=Path);a.add_argument('--foco',help='Observacao: guilda principal quando a Hivest nao esta na partida (padrao: vencedora)');args=a.parse_args()
+    parser=load(args.parser);sql,war,players=make(args.pcap,args.guild,parser,args.foco)
     out=args.output or args.pcap.with_name('HIVE_Importar_'+war['battle_date']+'.sql');out.write_text(sql,encoding='utf8')
-    comp=(json.loads(war.get('raw_match_json') or '{}') or {}).get('competition') if war.get('game_mode')!='VIGRID' else None
-    print('SQL:',out,'\nModo:',('TYR Cup · ' if comp=='TYR_CUP' else '')+MODE_LABEL.get(war.get('game_mode'),war.get('game_mode')),'\nPartida:',war['match_id'],'\nResultado:',war['result'],war['our_score'],'x',war['opponent_score'],'\nAdversario:',war['opponent_guild_name'],'\nJogadores:',len(players))
+    meta=(json.loads(war.get('raw_match_json') or '{}') or {}) if war.get('game_mode')!='VIGRID' else {}
+    print('SQL:',out,'\nModo:',meta.get('mode_label') or MODE_LABEL.get(war.get('game_mode'),war.get('game_mode')),'\nPartida:',war['match_id'],'\nResultado:',war['result'],war['our_score'],'x',war['opponent_score'],'\nAdversario:',war['opponent_guild_name'],'\nJogadores:',len(players))
 if __name__=='__main__':main()
