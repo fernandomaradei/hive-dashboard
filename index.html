@@ -13279,7 +13279,7 @@ html body #codexTyr .tyc-back:hover{border-color:rgba(255,182,39,.55);color:#FFB
   var RK_DEFAULT=['Dano_Causado','Kills','Assistencias','KDA','Cura','Dano_Recebido','Participacao','Mortes','Horn'];
   var RK_COLORS={Dano_Causado:'#FFB627',Kills:'#FF8A3D',Assistencias:'#B78CFF',KDA:'#E7D2FF',Cura:'#34E3A0',Dano_Recebido:'#4CC2FF',Participacao:'#5FE0C8',Mortes:'#FF7A7A',Power:'#FFD27A',Merito:'#F2C94C',PP_Vigrid:'#9BE15D',GP:'#7C8CFF',Recursos:'#FF7FB0',Moedas:'#C7A27C',Minutos:'#AEB8C6',Horn:'#F2C94C',Tempo_Segundos:'#AEB8C6',Dano_Power:'#FFB627'};
   var RK_NOTE={Dano_Recebido:'quem segurou',Mortes:'atenção'};
-  var R={stats:RK_DEFAULT.slice(),guild:'us',campo:'all',per:25,more:{},lista:false,cls:null,clsOpen:false,sort:'Dano_Causado',dir:-1,cols:false,shown:0,
+  var R={stats:RK_DEFAULT.slice(),guild:'all',campo:'all',per:25,more:{},lista:false,cls:null,clsOpen:false,sort:'Dano_Causado',dir:-1,cols:false,shown:0,
     load:function(){try{var x=JSON.parse(localStorage.getItem('hwbRanks')||'null');if(x&&Array.isArray(x.stats)){this.stats=x.stats.filter(function(k){return SORTS.some(function(s){return s[0]===k})});if(x.per&&x.per!==5&&x.per!==10&&x.per!==20)this.per=x.per;if(!x.horn&&this.stats.indexOf('Horn')<0){this.stats.push('Horn');this.save()}}}catch(e){}},
     save:function(){try{localStorage.setItem('hwbRanks',JSON.stringify({stats:this.stats,per:this.per,horn:1}))}catch(e){}}};
   R.load();
@@ -13833,7 +13833,7 @@ html body #codexTyr .tyc-back:hover{border-color:rgba(255,182,39,.55);color:#FFB
 var MODES={VALE_OF_CLASH:{label:'Vale of Clash'},STELLAR_CLASH:{label:'Stellar Clash'}};
 var PREFIX='clash:';
 var st={wars:[],players:[],loaded:false,loading:null,cur:'',injecting:false};
-var R={guild:'us',campo:'all',cls:null,clsOpen:false,cols:false,per:25,shown:0,sort:'Dano_Causado',dir:-1,q:'',stats:{}};
+var R={guild:'all',campo:'all',cls:null,clsOpen:false,cols:false,per:25,shown:0,sort:'Dano_Causado',dir:-1,q:'',stats:{}};
 var $=function(id){return document.getElementById(id)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var NFS={};function nf(v,d){d=d||0;if(v==null||v===''||!isFinite(v))return '—';var k='d'+d;if(!NFS[k])NFS[k]=__hosNF('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});return NFS[k].format(v)}
@@ -13936,7 +13936,7 @@ function syncPos(){var top=$('hosdTop'),sel=$('warFilter');if(!top||!sel)return;
 /* ---------- troca de tela conforme o modo ---------- */
 function war(){var id=st.cur.slice(PREFIX.length);return st.wars.find(function(w){return String(w.id)===id})}
 function enter(value){
- if(st.cur!==value){R.guild='us';R.sort='Dano_Causado';R.dir=-1;R.campo='all';R.cls=null;R.q='';R.shown=0;R.clsOpen=false;R.cols=false}
+ if(st.cur!==value){R.guild='all';R.sort='Dano_Causado';R.dir=-1;R.campo='all';R.cls=null;R.q='';R.shown=0;R.clsOpen=false;R.cols=false}
  st.cur=value;
  if(!st.loaded)load().then(show);else show();
 }
