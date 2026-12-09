@@ -14581,7 +14581,7 @@ function av(job,name,cls){var a=art(job,name);return '<span class="hsc-av'+(cls?
 function jcol(job){var a=art(job,'');return a&&a.color||'#9AA6B6'}
 function dshort(w){var m=String(w.battle_date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]:''}
 
-var S={guild:null,metric:'dmg',sort:'threat',dir:-1,cls:'',campo:'all',q:'',shown:20,loading:false,err:''};
+var S={guild:null,metric:'dmg',ccampo:'all',sort:'threat',dir:-1,cls:'',campo:'all',q:'',shown:20,loading:false,err:''};
 
 /* ---------- dados ---------- */
 function st(){var c=window.hosClash&&window.hosClash.state;return c&&c.loaded?c:null}
@@ -14678,13 +14678,16 @@ function render(){
   var a=TH[x[1]]||0,b=TE[x[1]]||0,t=a+b||1,win=a>b?'us':a<b?'them':'eq';
   return '<div class="hsc-st"><small>'+x[0]+'</small><div class="hsc-stv"><b class="us">'+x[2](a)+'</b><i>×</i><b class="them">'+x[2](b)+'</b></div><div class="hsc-split"><span class="us" style="width:'+(a/t*100).toFixed(1)+'%"></span><span class="them" style="width:'+(b/t*100).toFixed(1)+'%"></span></div><em class="'+win+'">'+(win==='eq'?'empate':win==='us'?'▲ Hivest':'▲ '+esc(G.name))+'</em></div>'}).join('')+'</div></section>';
  /* classes */
- var CH=byClass(HP,hw.wars.length),CE=byClass(EP,G.wars.length),M=metOf(S.metric);
+ // filtro de campo do comparativo de classes (cada jogador conta no campo em que ficou mais tempo)
+ var inC=function(r){return S.ccampo==='all'||(S.ccampo==='SECUNDARIO')===(r.p.battlefield==='SECUNDARIO')};
+ var HPc=S.ccampo==='all'?HP:players(hRows.filter(inC)),EPc=S.ccampo==='all'?EP:players(eRows.filter(inC));
+ var CH=byClass(HPc,hw.wars.length),CE=byClass(EPc,G.wars.length),M=metOf(S.metric);
  var jobs=Object.keys(CH).concat(Object.keys(CE)).filter(function(j,i,a){return a.indexOf(j)===i&&j!=='—'});
  jobs.sort(function(x,y){return ((CE[y]&&CE[y].per)||0)+((CH[y]&&CH[y].per)||0)-((CE[x]&&CE[x].per)||0)-((CH[x]&&CH[x].per)||0)});
  var mxv=Math.max.apply(null,jobs.map(function(j){return Math.max(CH[j]?CH[j].a[M[0]]:0,CE[j]?CE[j].a[M[0]]:0)}).concat([1e-9]));
  var mxq=Math.max.apply(null,jobs.map(function(j){return Math.max(CH[j]?CH[j].per:0,CE[j]?CE[j].per:0)}).concat([1e-9]));
  html+='<section class="hsc-sec"><div class="hsc-sh"><h3>Classes: Hivest × '+esc(G.name)+'</h3><small>quantidade por partida e média por jogador da classe</small></div>'+
-  '<div class="hsc-bar"><div class="hsc-seg"><small>Comparar</small><span>'+MET.map(function(m){return chip(m[0]===S.metric,'data-hsc-m',m[0],m[1])}).join('')+'</span></div></div>'+
+  '<div class="hsc-bar"><div class="hsc-seg"><small>Campo</small><span>'+chip(S.ccampo==='all','data-hsc-cc','all','Todos')+chip(S.ccampo==='PRINCIPAL','data-hsc-cc','PRINCIPAL','Main field')+chip(S.ccampo==='SECUNDARIO','data-hsc-cc','SECUNDARIO','Sub field')+'</span></div><div class="hsc-seg"><small>Comparar</small><span>'+MET.map(function(m){return chip(m[0]===S.metric,'data-hsc-m',m[0],m[1])}).join('')+'</span></div></div>'+
   (function(){
    // V6: colunas lado a lado (Hivest × adversário) por classe, na métrica escolhida
    var ticks=[],step=niceStep(mxv/4);for(var v=step;v<=mxv*1.001;v+=step)ticks.push(v);
@@ -14748,10 +14751,11 @@ function copyText(){
 /* ---------- aba na Central de Guerra ---------- */
 function bind(panel){
  panel.addEventListener('click',function(e){
-  var t=e.target.closest('[data-hsc-g],[data-hsc-m],[data-hsc-c],[data-hsc-s],[data-hsc-more],[data-hsc-copy],[data-hsc-reload]');if(!t)return;
+  var t=e.target.closest('[data-hsc-g],[data-hsc-m],[data-hsc-cc],[data-hsc-c],[data-hsc-s],[data-hsc-more],[data-hsc-copy],[data-hsc-reload]');if(!t)return;
   var d=t.dataset;
   if(d.hscG!=null){if(S.guild!==d.hscG){S.guild=d.hscG;S.cls='';S.q='';S.shown=20;S.campo='all'}}
   else if(d.hscM!=null)S.metric=d.hscM;
+  else if(d.hscCc!=null)S.ccampo=d.hscCc;
   else if(d.hscC!=null){S.campo=d.hscC;S.shown=20}
   else if(d.hscS!=null){if(S.sort===d.hscS)S.dir=-S.dir;else{S.sort=d.hscS;S.dir=-1}}
   else if('hscMore' in d)S.shown+=20;
