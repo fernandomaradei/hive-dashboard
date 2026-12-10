@@ -14403,7 +14403,7 @@ function message(classes,sel){
  if(dv.length)m+='\n🔴 Divergentes\n'+dv.map(function(p){return '・'+p.name+(sel?'':' ('+p.job+')')+' — '+p.d.map(function(x){return x.tie?x.a+' '+fmt(x.v)+' (verificar)':x.a+' '+sg(x.d)}).join(', ')}).join('\n')+'\n';
  if(sm.length)m+='\n⚫ Sem atualização\n'+sm.map(function(p){return '・'+p.name+(sel?'':' ('+p.job+')')}).join('\n')+'\n';
  if(!dv.length&&!sm.length)return m+'\n✅ Todos estão iguais ao padrão da classe.';
- return m+'\nAjustem o personagem TYR para ficar igual ao padrão da classe e enviem o print novamente. Obrigado!';
+ return m+'\nAjustem o personagem TYR para ficar igual ao padrão da classe e subam o vídeo novamente no Discord, no canal #atualizar-power-tyr. Obrigado!';
 }
 /* ---------- membro logado ---------- */
 function dkey(v){return norm(v).toLowerCase().replace(/^[@!#\s]+/,'').replace(/\s+/g,'').replace(/[^a-z0-9._-]/g,'')}
@@ -14426,7 +14426,7 @@ function meBlock(classes){
  if(!r.hit)return '<div class="tyc-me tyc-me-empty"><b>Seu personagem TYR</b><span>Não encontramos <b>'+esc(r.who)+'</b> na aba MembrosTYR. Procure o seu personagem nas classes abaixo ou avise a Staff para conferir o nome ou o Discord na planilha.</span></div>';
  var p=r.hit.p,C=r.hit.C,nd=(p.d||[]).length,st,col;
  if(p.isBase){st='Base da classe';col=GOLD}else if(p.st==='sem'){st='Ainda não enviou o Codex TYR';col='#9AA6B6'}else if(p.st==='ok'){st='Conforme';col=GRN}else{st='Divergente';col=RED}
- var sub=p.isBase?'Os outros '+esc(C.job)+' são comparados com os seus status.':p.st==='sem'?'Envie o print do Codex TYR para a Staff.':nd?nd+(nd===1?' atributo abaixo da base':' atributos abaixo da base')+(C.base?' · comparado com '+esc(C.base):''):'Nenhum atributo abaixo da base'+(C.base?' · comparado com '+esc(C.base):'')+'.';
+ var sub=p.isBase?'Os outros '+esc(C.job)+' são comparados com os seus status.':p.st==='sem'?'Suba o vídeo do Codex TYR no Discord, no canal #atualizar-power-tyr.':nd?nd+(nd===1?' atributo abaixo da base':' atributos abaixo da base')+(C.base?' · comparado com '+esc(C.base):''):'Nenhum atributo abaixo da base'+(C.base?' · comparado com '+esc(C.base):'')+'.';
  var list=nd&&!p.isBase?'<div class="tyc-me-d">'+divTxt(p)+'</div>':'';
  return '<div class="tyc-me" style="--tyc-me:'+col+'"><div class="tyc-me-who">'+av(p.job,p.name,54)+'<span><small>Seu personagem TYR</small><b>'+esc(p.name)+'</b><em style="color:'+esc(jobColor(p.job))+'">'+esc(p.job)+'</em></span></div><div class="tyc-me-st"><b style="color:'+col+'">'+st+'</b><span>'+sub+'</span>'+list+'</div><div class="tyc-me-r">'+(p.st==='sem'?'':ring(p.pct,p.st==='div'?RED:null))+'<button type="button" class="tyc-me-btn" data-tyc-me="'+esc(p.job+'|'+p.name)+'">Ver ficha completa</button></div></div>';
 }
@@ -14436,7 +14436,7 @@ function pendText(){
  build(D.rows).forEach(function(C){C.players.forEach(function(p){if(p.st==='sem')L.push(p.name)})});
  if(!L.length)return 'Todos os personagens já enviaram o Codex TYR ✅';
  L.sort(function(a,b){return a.localeCompare(b,'pt-BR',{sensitivity:'base'})});
- return '📜 *CODEX TYR — FALTAM ENVIAR ('+L.length+')*\n\n'+L.join('\n')+'\n\nSuba o print do seu Codex TYR no Discord, no canal #atualizar-power-tyr, o quanto antes! 🐝';
+ return '📜 *CODEX TYR — FALTAM ENVIAR ('+L.length+')*\n\n'+L.join('\n')+'\n\nSuba o vídeo do seu Codex TYR no Discord, no canal #atualizar-power-tyr, o quanto antes! 🐝';
 }
 function renderAll(){render(ST);render(MB)}
 function render(I){
@@ -14471,7 +14471,7 @@ function render(I){
  var abars=top.length?top.map(function(t){return '<div class="tyc-ab"><span class="tyc-mono">'+esc(t[0])+'</span><div><i style="width:'+(t[1]/mx*100).toFixed(0)+'%"></i></div><b class="tyc-mono">'+t[1]+'</b></div>'}).join(''):'<div class="tyc-dim" style="font-size:12.5px;padding:6px 0">Nenhum atributo errado.</div>';
  var msg=message(classes,S.sel);S.msg=msg;
  var bases=classes.filter(function(C){return C.base});
- var mnote='<p class="tyc-note">Conforme = 90% ou mais dos atributos sem ficar abaixo da base da classe. Valores iguais ou maiores que a base não contam como erro'+(bases.length?' (base: '+bases.map(function(C){return esc(C.job)+' = '+esc(C.base)}).join(', ')+')':'')+'. Margem aceita para baixo: 5% em HP, ATK, MATK, PDEF, MDEF e IGNORE PDEF/MDEF; 10 pontos nos demais. Se o seu personagem estiver divergente, ajuste e envie o print do Codex para a Staff.</p>';
+ var mnote='<p class="tyc-note">Conforme = 90% ou mais dos atributos sem ficar abaixo da base da classe. Valores iguais ou maiores que a base não contam como erro'+(bases.length?' (base: '+bases.map(function(C){return esc(C.job)+' = '+esc(C.base)}).join(', ')+')':'')+'. Margem aceita para baixo: 5% em HP, ATK, MATK, PDEF, MDEF e IGNORE PDEF/MDEF; 10 pontos nos demais. Se o seu personagem estiver divergente, ajuste e suba o vídeo do Codex no Discord, no canal #atualizar-power-tyr.</p>';
  var npend=classes.reduce(function(n,C){return n+C.players.filter(function(p){return p.st==='sem'}).length},0);
  var pendBar='<div class="tyc-pend"><span>'+(npend?'<b>'+npend+'</b> '+(npend===1?'personagem ainda não enviou':'personagens ainda não enviaram')+' o Codex TYR':'Todos os personagens já enviaram o Codex TYR')+'</span>'+(npend?'<button type="button" class="tyc-pend-btn" data-tyc-pend>Copiar quem não enviou</button>':'')+'</div>';
  box.innerHTML=(M?meBlock(classes):'')+kpi+pendBar+
