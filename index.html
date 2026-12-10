@@ -12520,6 +12520,10 @@ html body #codexTyr .tyc-back:hover{border-color:rgba(255,182,39,.55);color:#FFB
 .tyc-acima{position:absolute;right:-30px;top:11px;transform:rotate(35deg);background:#2EE6C9;color:#032420;font:800 9.5px/1 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;padding:4px 34px;pointer-events:none}
 .tyc-at.up small{padding-right:34px}
 
+.tyc-pend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:rgba(154,166,182,.06);border:1px solid rgba(154,166,182,.18);font-size:13.5px;color:#C9D2DE}
+.tyc-pend b{color:#E8EDF4}
+html body .tyc .tyc-pend-btn,html body #hpHub #tycPanel .tyc-pend-btn{background:#FFB627!important;background-image:none!important;color:#1A1204!important;border:0!important;border-radius:10px!important;font:700 13px var(--hos-body,Inter,sans-serif)!important;padding:9px 14px!important;height:auto!important;box-shadow:none!important;cursor:pointer}
+
 /* ===== Análise de adversários (Central de Guerra) ===== */
 #hscPanel[hidden]{display:none!important}
 .hsc{--us:#FFB627;--them:#5DA9FF;--pn:#0E131B;--bd:rgba(255,255,255,.08);--tx:#E8EDF4;--dim:#9AA6B6;box-sizing:border-box;padding:22px clamp(12px,2vw,28px) 40px;color:var(--tx);font-family:var(--hos-body,Inter,system-ui,sans-serif);font-size:14px}
@@ -14426,6 +14430,13 @@ function meBlock(classes){
  var list=nd&&!p.isBase?'<div class="tyc-me-d">'+divTxt(p)+'</div>':'';
  return '<div class="tyc-me" style="--tyc-me:'+col+'"><div class="tyc-me-who">'+av(p.job,p.name,54)+'<span><small>Seu personagem TYR</small><b>'+esc(p.name)+'</b><em style="color:'+esc(jobColor(p.job))+'">'+esc(p.job)+'</em></span></div><div class="tyc-me-st"><b style="color:'+col+'">'+st+'</b><span>'+sub+'</span>'+list+'</div><div class="tyc-me-r">'+(p.st==='sem'?'':ring(p.pct,p.st==='div'?RED:null))+'<button type="button" class="tyc-me-btn" data-tyc-me="'+esc(p.job+'|'+p.name)+'">Ver ficha completa</button></div></div>';
 }
+/* lista de quem ainda não enviou o Codex TYR, separada por classe (pronta para WhatsApp/Discord) */
+function pendText(){
+ if(!D.rows)return '';var classes=build(D.rows),out=[],tot=0;
+ classes.forEach(function(C){var L=C.players.filter(function(p){return p.st==='sem'}).map(function(p){return p.name});if(!L.length)return;tot+=L.length;out.push('*'+C.job+'* ('+L.length+'): '+L.join(', '))});
+ if(!tot)return 'Todos os personagens já enviaram o Codex TYR ✅';
+ return '📜 *CODEX TYR — FALTAM ENVIAR ('+tot+')*\n\n'+out.join('\n')+'\n\nEnvie o print do seu Codex TYR para a Staff o quanto antes! 🐝';
+}
 function renderAll(){render(ST);render(MB)}
 function render(I){
  I=I||ST;var S=I.S,M=I.member;
@@ -14460,7 +14471,9 @@ function render(I){
  var msg=message(classes,S.sel);S.msg=msg;
  var bases=classes.filter(function(C){return C.base});
  var mnote='<p class="tyc-note">Conforme = 90% ou mais dos atributos sem ficar abaixo da base da classe. Valores iguais ou maiores que a base não contam como erro'+(bases.length?' (base: '+bases.map(function(C){return esc(C.job)+' = '+esc(C.base)}).join(', ')+')':'')+'. Margem aceita para baixo: 5% em HP, ATK, MATK, PDEF, MDEF e IGNORE PDEF/MDEF; 10 pontos nos demais. Se o seu personagem estiver divergente, ajuste e envie o print do Codex para a Staff.</p>';
- box.innerHTML=(M?meBlock(classes):'')+kpi+
+ var npend=classes.reduce(function(n,C){return n+C.players.filter(function(p){return p.st==='sem'}).length},0);
+ var pendBar='<div class="tyc-pend"><span>'+(npend?'<b>'+npend+'</b> '+(npend===1?'personagem ainda não enviou':'personagens ainda não enviaram')+' o Codex TYR':'Todos os personagens já enviaram o Codex TYR')+'</span>'+(npend?'<button type="button" class="tyc-pend-btn" data-tyc-pend>Copiar quem não enviou</button>':'')+'</div>';
+ box.innerHTML=(M?meBlock(classes):'')+kpi+pendBar+
   '<div class="tyc-sh"><span>Conformidade por classe</span><small>clique numa classe para ver só ela · clique de novo para voltar</small><button type="button" class="tyc-chip'+(S.sel?'':' on')+'" data-tyc-all>Todas as classes</button></div>'+
   '<div class="tyc-classes">'+cards+'</div><div class="tyc-leg"><span><b style="color:'+GRN+'">■</b> conforme</span><span><b style="color:'+RED+'">■</b> divergente</span><span><b style="color:#6B7686">■</b> sem atualização</span></div>'+
   '<div class="tyc-grid"><div class="tyc-panel"><div class="tyc-ph"><span>'+(S.sel?esc(S.sel)+' · Personagens':'Personagens por classe')+' · atributos abaixo do padrão contam como erro</span><span class="tyc-cnt">'+(S.sel?list.length+(list.length===1?' personagem':' personagens'):'')+'</span></div>'+(S.sel?'<label class="tyc-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="'+I.qid+'" class="tyc-qin" type="search" placeholder="Procurar personagem em '+esc(S.sel)+'…" aria-label="Procurar personagem" autocomplete="off" value="'+esc(S.q||'')+'"></label>':'')+rowsHtml+'</div>'+
@@ -14488,6 +14501,8 @@ function bind(panel,I){
   var op=e.target.closest('[data-tyc-open]');if(op){var k=op.getAttribute('data-tyc-open');S.open=S.open===k?null:k;render(I);return}
   if(e.target.closest('[data-tyc-all]')){S.sel=null;S.q='';render(I);return}
   if(e.target.closest('[data-tyc-reload]')){D.rows=null;renderAll();load(true);return}
+  var pb=e.target.closest('[data-tyc-pend]');if(pb){var tx=pendText(),ok=function(){var o=pb.textContent;pb.textContent='Copiado ✓';setTimeout(function(){pb.textContent=o},1800)};
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(ok,function(){prompt('Copie a lista:',tx)});else prompt('Copie a lista:',tx);return}
   var cp=e.target.closest('[data-tyc-copy]');if(cp){var t=S.msg||'',done=function(){var o=cp.textContent;cp.textContent='Copiado ✓';setTimeout(function(){cp.textContent=o},1800)};
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('Copie a mensagem:',t)});else prompt('Copie a mensagem:',t)}
  });
@@ -14558,7 +14573,7 @@ function addTab(){
 }
 function init(){var tries=0;(function go(){var a=mount(),b=addTab(),c=addNav(),d=mountPage();if(!(a&&b&&c&&d)&&tries++<40)setTimeout(go,250);else if(location.hash==='#codexTyr')setTimeout(openPage,600)})()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(init,0)});else setTimeout(init,0);
-window.hosTyrCodex={open:open,openPage:openPage,closePage:closePage,load:load,state:S,member:MB.S,data:D,build:build};
+window.hosTyrCodex={pendText:pendText,open:open,openPage:openPage,closePage:closePage,load:load,state:S,member:MB.S,data:D,build:build};
 })();
 
 /* HIVE — Análise de adversários (Central de Guerra, staff).
