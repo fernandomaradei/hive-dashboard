@@ -14432,10 +14432,11 @@ function meBlock(classes){
 }
 /* lista de quem ainda não enviou o Codex TYR, separada por classe (pronta para WhatsApp/Discord) */
 function pendText(){
- if(!D.rows)return '';var classes=build(D.rows),out=[],tot=0;
- classes.forEach(function(C){var L=C.players.filter(function(p){return p.st==='sem'}).map(function(p){return p.name});if(!L.length)return;tot+=L.length;out.push('*'+C.job+'* ('+L.length+'): '+L.join(', '))});
- if(!tot)return 'Todos os personagens já enviaram o Codex TYR ✅';
- return '📜 *CODEX TYR — FALTAM ENVIAR ('+tot+')*\n\n'+out.join('\n')+'\n\nEnvie o print do seu Codex TYR para a Staff o quanto antes! 🐝';
+ if(!D.rows)return '';var L=[];
+ build(D.rows).forEach(function(C){C.players.forEach(function(p){if(p.st==='sem')L.push(p.name)})});
+ if(!L.length)return 'Todos os personagens já enviaram o Codex TYR ✅';
+ L.sort(function(a,b){return a.localeCompare(b,'pt-BR',{sensitivity:'base'})});
+ return '📜 *CODEX TYR — FALTAM ENVIAR ('+L.length+')*\n\n'+L.join('\n')+'\n\nEnvie o print do seu Codex TYR para a Staff o quanto antes! 🐝';
 }
 function renderAll(){render(ST);render(MB)}
 function render(I){
